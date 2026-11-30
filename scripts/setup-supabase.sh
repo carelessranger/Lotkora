@@ -9,7 +9,7 @@ DIR="$HOME/Developer/dealer-recon"
 
 if [ ! -d "$DIR/.git" ]; then
   echo "▶ Getting the dealer app code"
-  git clone https://github.com/carelessranger/dealer-recon "$DIR"
+  git clone https://github.com/carelessranger/lotkora "$DIR"
 fi
 cd "$DIR"
 git pull --ff-only
