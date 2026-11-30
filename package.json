@@ -1,0 +1,26 @@
+{
+  "name": "dealer-recon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dealer reconditioning app: VIN feature check, damage walkaround, recon board. Separate from Lintel: no shared code, database or keys.",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo run:ios",
+    "android": "expo run:android",
+    "test": "node --test test/*.test.js",
+    "lint": "eslint src supabase test"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@supabase/supabase-js": "^2.117.2",
+    "expo": "~57.0.26",
+    "expo-camera": "~57.0.6",
+    "expo-image-picker": "~57.0.20",
+    "expo-router": "~57.0.24",
+    "expo-sqlite": "~57.0.3",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "engines": { "node": ">=22" }
+}
