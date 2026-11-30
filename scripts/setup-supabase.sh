@@ -20,13 +20,13 @@ if grep -rqs "vnkizwobiwrnwumeterq" supabase/ app.config.js .env 2>/dev/null; th
 fi
 
 echo "▶ 1/3 Linking to the dealer-recon Supabase project ($REF)"
-npx supabase@latest link --project-ref "$REF"
+npx -y supabase@3.4.0 link --project-ref "$REF"
 
 echo "▶ 2/3 Creating the tables and security rules"
-npx supabase@latest db push
+npx -y supabase@3.4.0 db push --remote
 
 echo "▶ 3/3 Deploying the VIN lookup"
-npx supabase@latest functions deploy vin-build --project-ref "$REF"
+npx -y supabase@3.4.0 functions deploy vin-build --project-ref "$REF"
 
 echo "✔ Done. Add the MarketCheck key when you have it:"
-echo "   npx supabase@latest secrets set MARKETCHECK_API_KEY=your_key --project-ref $REF"
+echo "   npx -y supabase@3.4.0 secrets set MARKETCHECK_API_KEY=your_key --project-ref $REF"
