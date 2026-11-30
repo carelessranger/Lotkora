@@ -8,5 +8,5 @@ read -rs KEY
 echo
 KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"
 if [ -z "$KEY" ]; then echo "✖ No key pasted. Nothing changed."; exit 1; fi
-npx -y supabase@3.4.0 secrets set "MARKETCHECK_API_KEY=$KEY" --project-ref "$REF" >/dev/null
+npx -y supabase@3.4.0 secrets set "MARKETCHECK_API_KEY=$KEY" --project-ref "$REF" --yes
 echo "✔ MarketCheck key saved on the Lotkora project (ending …${KEY: -4})."
