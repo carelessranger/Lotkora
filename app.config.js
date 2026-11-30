@@ -20,5 +20,6 @@ export default {
   android: { package: dev ? 'com.craftedchaoslabs.recon.dev' : 'com.craftedchaoslabs.recon', permissions: ['CAMERA'] },
   plugins: ['expo-router', 'expo-sqlite', ['expo-camera', { cameraPermission: 'Recon uses the camera to scan VINs and photograph damage.' }]],
   experiments: { typedRoutes: false },
-  extra: { appEnv: dev ? 'preview' : 'production' },
+  // The dealer app's own Supabase project (public URL; the anon key is public too and goes in .env or here).
+  extra: { appEnv: dev ? 'preview' : 'production', supabaseUrl: 'https://grocscaostvlzktfwpcy.supabase.co' },
 };

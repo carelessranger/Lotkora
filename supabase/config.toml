@@ -1,0 +1,5 @@
+# Supabase CLI settings for the dealer app's own project (grocscaostvlzktfwpcy).
+project_id = "dealer-recon"
+
+[functions.vin-build]
+verify_jwt = true
