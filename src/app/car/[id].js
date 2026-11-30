@@ -86,10 +86,23 @@ export default function Car() {
         </View>
       </View>
 
+      {build ? (
+        <View style={styles.card}>
+          <Text style={styles.h}>Window sticker</Text>
+          <Text style={styles.quiet}>{[build.year, build.make, build.model, build.trim].filter(Boolean).join(' ')}{build.exteriorColor ? ` · ${build.exteriorColor}` : ''}</Text>
+          {build.baseMsrp ? <Text style={styles.line}>{`Base price ${dollars(build.baseMsrp)}`}</Text> : null}
+          {(build.options ?? []).map((o) => (
+            <Text key={`s-${o.code}-${o.name}`} style={styles.line}>{`• ${o.name}${o.msrp ? `  ${dollars(o.msrp)}` : ''}`}</Text>
+          ))}
+          {build.totalMsrp ? <Text style={styles.h}>{`Total MSRP ${dollars(build.totalMsrp)}`}</Text> : null}
+          {!build.options?.length ? <Text style={styles.quiet}>No factory options on file for this VIN.</Text> : null}
+        </View>
+      ) : null}
+
       <View style={styles.card}>
         <Text style={styles.h}>Missed features</Text>
         {!build?.options?.length ? (
-          <Text style={styles.quiet}>Factory options aren’t on file for this VIN yet (the build-data service isn’t connected).</Text>
+          <Text style={styles.quiet}>Factory options aren’t on file for this VIN yet: look it up again from Add a car.</Text>
         ) : (
           <>
             <Text style={styles.quiet}>Paste the listing or the window sticker lines; anything the car has that they leave out shows here.</Text>
