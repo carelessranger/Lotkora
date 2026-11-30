@@ -1,4 +1,4 @@
-# Recon (working name)
+# Lotkora
 
 Get used cars to the front line faster and stop leaving money on the table: one intake scan checks both sides of a
 car's value (missed factory features and missed damage), and a shared board moves every car through recon.

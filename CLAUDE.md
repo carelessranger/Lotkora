@@ -1,4 +1,4 @@
-# Dealer recon app (working name "Recon")
+# Lotkora (lotkora.com): the dealer recon app
 
 A used-car reconditioning app for franchise dealers: missed-features check from the VIN, damage walkaround, recon
 board, smart routing. Owner: Elijah Burr (Crafted Chaos Labs). He is not a programmer: explain results in plain words.
@@ -6,7 +6,7 @@ board, smart routing. Owner: Elijah Burr (Crafted Chaos Labs). He is not a progr
 ## Hard rule: separate from Lintel
 - No code, database, keys, buckets or accounts shared with Lintel (carelessranger/lintel). Never import from it,
   never copy its files in, never point at its Supabase project. Ideas can be re-built here from scratch.
-- This app has its own Supabase project, Expo project, bundle id (com.craftedchaoslabs.recon) and App Store listing.
+- This app has its own Supabase project, Expo project, bundle id (com.craftedchaoslabs.lotkora) and App Store listing.
 
 ## How to build
 - Expo / React Native (Expo 57, expo-router), Supabase (Postgres + Edge Functions). JavaScript; logic pure and tested.

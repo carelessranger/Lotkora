@@ -1,5 +1,5 @@
 {
-  "name": "dealer-recon",
+  "name": "lotkora",
   "version": "0.1.0",
   "private": true,
   "description": "Dealer reconditioning app: VIN feature check, damage walkaround, recon board. Separate from Lintel: no shared code, database or keys.",
