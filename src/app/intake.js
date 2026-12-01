@@ -1,9 +1,10 @@
 // Add a car: VIN (typed or scanned), stock and miles; the factory build comes back from the VIN; pick the stages it
 // needs; it starts at intake.
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Stack, router } from 'expo-router';
-import { addCar, myStores, vinBuild } from '../data/api';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { addCar, vinBuild } from '../data/api';
+import { useSession } from '../data/session';
 import { title } from '../providers/buildData';
 import { DEFAULT_STAGES } from '../domain/stages';
 import { checkVin } from '../domain/vin';
@@ -12,7 +13,9 @@ import { C, S, TOUCH } from '../ui/theme';
 const WORK = DEFAULT_STAGES.filter((s) => !s.fixed);
 
 export default function Intake() {
-  const [vin, setVin] = useState('');
+  const { store } = useSession();
+  const params = useLocalSearchParams();
+  const [vin, setVin] = useState(typeof params.vin === 'string' ? params.vin : '');
   const [stock, setStock] = useState('');
   const [miles, setMiles] = useState('');
   const [build, setBuild] = useState(null);
@@ -39,7 +42,6 @@ export default function Intake() {
   const save = async () => {
     setBusy(true);
     try {
-      const [store] = await myStores();
       const car = await addCar(store.id, { vin, stock, mileage: miles, build, needs });
       router.replace(`/car/${car.id}`);
     } catch (e) {
@@ -47,6 +49,14 @@ export default function Intake() {
       setBusy(false);
     }
   };
+
+  // Came from the scanner with a VIN: look it up straight away.
+  const looked = useRef(false);
+  useEffect(() => {
+    if (looked.current || !params.vin) return;
+    looked.current = true;
+    lookUp();
+  });
 
   const toggle = (k) => setNeeds((n) => (n.includes(k) ? n.filter((x) => x !== k) : [...n, k]));
 

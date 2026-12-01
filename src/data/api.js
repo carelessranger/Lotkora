@@ -81,3 +81,89 @@ export async function keptBuild(vin) {
   const { data } = await supabase.from('vin_builds').select('build').eq('vin', vin).maybeSingle();
   return data?.build ?? null;
 }
+
+// ─── Sign-in (a 6-digit code by email: no passwords, works in any app build) ─
+export async function sendCode(email) {
+  const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } });
+  if (error) throw new Error(error.message);
+}
+export async function verifyCode(email, token) {
+  const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: token.trim(), type: 'email' });
+  if (error) throw new Error(error.message.includes('expired') ? 'That code expired. Send a new one.' : 'That code didn’t match. Check it and try again.');
+  return data.session;
+}
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+// ─── Stores and the team ────────────────────────────────────────────────────
+export async function acceptInvites() {
+  const { data } = await supabase.rpc('accept_invites');
+  return data ?? 0;
+}
+export async function createStore({ groupName, storeName, brand, goalDays }) {
+  return must(await supabase.rpc('create_store', { group_name: groupName, store_name: storeName, brand: brand || null, goal_days: Number(goalDays) || 3 }));
+}
+export async function team(storeId) {
+  const members = must(await supabase.rpc('store_team', { p_store: storeId }));
+  const invites = must(await supabase.from('store_invites').select('id, email, role, accepted_at').eq('store_id', storeId).is('accepted_at', null).order('created_at'));
+  return { members, invites };
+}
+export async function invite(storeId, email, role) {
+  const { data: auth } = await supabase.auth.getUser();
+  return must(await supabase.from('store_invites').upsert({ store_id: storeId, email: email.trim().toLowerCase(), role, invited_by: auth?.user?.id ?? null }, { onConflict: 'store_id,email' }).select().single());
+}
+export async function cancelInvite(id) {
+  must(await supabase.from('store_invites').delete().eq('id', id));
+}
+export async function setGoalDays(storeId, goalDays) {
+  must(await supabase.from('stores').update({ goal_days: Number(goalDays) }).eq('id', storeId));
+}
+
+// ─── Finding a car by scan ──────────────────────────────────────────────────
+export async function findCar(storeId, { vin, stock }) {
+  let q = supabase.from('cars').select('id, vin, stock, frontline_at').eq('store_id', storeId).limit(1);
+  q = vin ? q.eq('vin', vin) : q.eq('stock', stock);
+  return must(await q)[0] ?? null;
+}
+
+// ─── Walkaround photos and the AI damage scan ───────────────────────────────
+export async function carPhotos(carId) {
+  return must(await supabase.from('car_photos').select('id, angle, path, scanned_at, created_at').eq('car_id', carId).order('created_at'));
+}
+export async function uploadPhoto(car, angle, uri) {
+  const { data: auth } = await supabase.auth.getUser();
+  const path = `${car.store_id}/${car.id}/${angle}-${Date.now()}.jpg`;
+  const body = await (await fetch(uri)).arrayBuffer();
+  const { error } = await supabase.storage.from('car-photos').upload(path, body, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw new Error(error.message);
+  return must(await supabase.from('car_photos').insert({ car_id: car.id, angle, path, created_by: auth?.user?.id ?? null }).select().single());
+}
+export async function photoUrls(paths) {
+  if (!paths.length) return {};
+  const { data } = await supabase.storage.from('car-photos').createSignedUrls(paths, 3600);
+  return Object.fromEntries((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+}
+export async function scanDamage(carId) {
+  const { data, error } = await supabase.functions.invoke('damage-scan', { body: { car_id: carId } });
+  if (error) {
+    const msg = await error.context?.json?.().then((b) => b?.error).catch(() => null);
+    throw new Error(msg ?? error.message);
+  }
+  return data;
+}
+export async function setFindingCost(id, cost) {
+  must(await supabase.from('findings').update({ est_cost: cost === '' ? null : Number(cost), cost_basis: 'person' }).eq('id', id));
+}
+
+// ─── Past repair orders ─────────────────────────────────────────────────────
+export async function importTickets(storeId, tickets) {
+  const importId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  for (let i = 0; i < tickets.length; i += 500) {
+    must(await supabase.from('past_tickets').insert(tickets.slice(i, i + 500).map((t) => ({ ...t, store_id: storeId, import_id: importId }))));
+  }
+  return importId;
+}
+export async function storeTickets(storeId) {
+  return must(await supabase.from('past_tickets').select('panel, repair, cost, hours, ro_date').eq('store_id', storeId).limit(20000));
+}

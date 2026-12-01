@@ -1,0 +1,10 @@
+{
+  // lotkora.com: static site on Cloudflare (assets only, no server code).
+  "name": "lotkora-site",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  "routes": [
+    { "pattern": "lotkora.com", "custom_domain": true },
+    { "pattern": "www.lotkora.com", "custom_domain": true }
+  ]
+}

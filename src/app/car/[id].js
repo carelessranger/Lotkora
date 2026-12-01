@@ -1,7 +1,7 @@
 // One car: where it is, where it should go next, the missed-features check against its listing, and what was found.
 import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { addFinding, carDetail, keptBuild, moveCar, openCars, saveListing, setFinding } from '../../data/api';
 import { age } from '../../domain/board';
 import { dollars, missedFeatures } from '../../domain/features';
@@ -67,6 +67,12 @@ export default function Car() {
       <Stack.Screen options={{ title: car.stock ? `Stock ${car.stock}` : 'Car' }} />
       <Text style={styles.carName}>{[car.year, car.make, car.model, car.trim].filter(Boolean).join(' ')}</Text>
       <Text style={styles.quiet}>{`VIN ${car.vin}${car.mileage ? ` · ${car.mileage.toLocaleString('en-US')} mi` : ''}`}</Text>
+
+      <View style={styles.row}>
+        <Pressable onPress={() => router.push(`/walkaround/${car.id}`)} style={[styles.small, styles.big]} accessibilityRole="button"><Text style={styles.bigText}>Walkaround photos</Text></Pressable>
+        <Pressable onPress={() => router.push(`/report/${car.id}`)} style={[styles.small, styles.big]} accessibilityRole="button"><Text style={styles.bigText}>Damage report</Text></Pressable>
+        <Pressable onPress={() => Linking.openURL(`https://lotkora.com/tag?car=${car.id}&stock=${encodeURIComponent(car.stock ?? '')}&name=${encodeURIComponent([car.year, car.make, car.model].filter(Boolean).join(' '))}`)} style={[styles.small, styles.big]} accessibilityRole="button"><Text style={styles.bigText}>Print car tag</Text></Pressable>
+      </View>
 
       <View style={styles.card}>
         <Text style={styles.h}>{`Now: ${label(t.stage)}`}</Text>
@@ -163,6 +169,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm },
   small: { minHeight: 40, paddingHorizontal: S.md, borderRadius: 20, borderWidth: 1, borderColor: C.line, justifyContent: 'center' },
   smallText: { color: C.ink, fontWeight: '600' },
+  big: { minHeight: 44, borderColor: C.accent, backgroundColor: C.card },
+  bigText: { color: C.accent, fontWeight: '800' },
   input: { minHeight: TOUCH, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingHorizontal: S.md, fontSize: 16, color: C.ink },
   missTotal: { color: C.late, fontWeight: '800', fontSize: 16 },
   allGood: { color: C.good, fontWeight: '700' },

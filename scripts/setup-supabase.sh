@@ -12,7 +12,8 @@ if [ ! -d "$DIR/.git" ]; then
   git clone https://github.com/carelessranger/lotkora "$DIR"
 fi
 cd "$DIR"
-git pull --ff-only
+# Update first, then run the NEW copy of this script (bash keeps reading the old one otherwise).
+if [ -z "${LOTKORA_UPDATED:-}" ]; then git pull --ff-only; LOTKORA_UPDATED=1 exec bash "$DIR/scripts/setup-supabase.sh"; fi
 
 # Guard: never touch Lintel's project from here.
 if grep -rqs "vnkizwobiwrnwumeterq" supabase/ app.config.js .env 2>/dev/null; then
@@ -25,8 +26,8 @@ npx -y supabase@3.4.0 link --project-ref "$REF"
 echo "▶ 2/3 Creating the tables and security rules"
 npx -y supabase@3.4.0 db push --remote
 
-echo "▶ 3/3 Deploying the VIN lookup"
-npx -y supabase@3.4.0 functions deploy vin-build --project-ref "$REF"
+echo "▶ 3/3 Deploying the VIN lookup and the damage scan"
+npx -y supabase@3.4.0 functions deploy vin-build damage-scan --project-ref "$REF"
 
 echo "✔ Done. Add the MarketCheck key when you have it:"
 echo "   npx -y supabase@3.4.0 secrets set MARKETCHECK_API_KEY=your_key --project-ref $REF"

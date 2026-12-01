@@ -2,39 +2,45 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useFocusEffect } from 'expo-router';
-import { myStores, openCars } from '../data/api';
-import { configured } from '../data/supabase';
+import { openCars } from '../data/api';
+import { useSession } from '../data/session';
 import { age, buildBoard } from '../domain/board';
 import { C, S, TOUCH } from '../ui/theme';
 
 export default function Board() {
-  const [store, setStore] = useState(null);
+  const { store } = useSession();
   const [board, setBoard] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    if (!configured) return setError('Not connected yet: add the dealer app’s Supabase settings to .env.');
+    if (!store) return;
     setBusy(true);
     try {
-      const stores = await myStores();
-      const s = stores[0];
-      if (!s) throw new Error('You are not on a store yet. Ask your manager to add you.');
-      setStore(s);
-      const { cars, eventsByCar } = await openCars(s.id);
-      setBoard(buildBoard(cars, eventsByCar, { goalDays: Number(s.goal_days) || 3 }));
+      const { cars, eventsByCar } = await openCars(store.id);
+      setBoard(buildBoard(cars, eventsByCar, { goalDays: Number(store.goal_days) || 3 }));
       setError(null);
     } catch (e) {
       setError(e.message);
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [store]);
   useFocusEffect(useCallback(() => void load(), [load]));
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: store?.name ?? 'Recon board' }} />
+      <Stack.Screen
+        options={{
+          title: store?.name ?? 'Recon board',
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', gap: S.md }}>
+              <HeaderLink label="Import" to="/import" />
+              <HeaderLink label="Team" to="/team" />
+            </View>
+          ),
+        }}
+      />
       {board ? (
         <View style={styles.stats}>
           <Stat label="In recon" value={board.stats.inRecon} />
@@ -61,10 +67,23 @@ export default function Board() {
           </View>
         ))}
       </ScrollView>
-      <Pressable onPress={() => router.push('/intake')} style={styles.add} accessibilityRole="button" accessibilityLabel="Add a car">
-        <Text style={styles.addText}>+ Add a car</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        <Pressable onPress={() => router.push('/scan')} style={[styles.add, styles.scan]} accessibilityRole="button" accessibilityLabel="Scan a VIN or stock tag">
+          <Text style={[styles.addText, { color: C.accent }]}>Scan</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/intake')} style={styles.add} accessibilityRole="button" accessibilityLabel="Add a car">
+          <Text style={styles.addText}>+ Add a car</Text>
+        </Pressable>
+      </View>
     </View>
+  );
+}
+
+function HeaderLink({ label, to }) {
+  return (
+    <Pressable onPress={() => router.push(to)} accessibilityRole="button" hitSlop={8}>
+      <Text style={{ color: C.accent, fontWeight: '700', fontSize: 16 }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -92,6 +111,8 @@ const styles = StyleSheet.create({
   carName: { fontSize: 16, fontWeight: '700', color: C.ink },
   carSub: { fontSize: 13, color: C.quiet, marginTop: 2 },
   lateText: { fontSize: 13, color: C.late, fontWeight: '700', marginTop: 4 },
-  add: { position: 'absolute', right: S.lg, bottom: S.xl, minHeight: TOUCH, paddingHorizontal: S.xl, borderRadius: 24, backgroundColor: C.accent, justifyContent: 'center' },
+  actions: { position: 'absolute', right: S.lg, bottom: S.xl, flexDirection: 'row', gap: S.sm },
+  add: { minHeight: TOUCH, paddingHorizontal: S.xl, borderRadius: 24, backgroundColor: C.accent, justifyContent: 'center' },
+  scan: { backgroundColor: C.card, borderWidth: 1.5, borderColor: C.accent },
   addText: { color: C.onAccent, fontSize: 16, fontWeight: '800' },
 });
