@@ -89,7 +89,8 @@ export async function sendCode(email) {
 }
 export async function verifyCode(email, token) {
   const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: token.trim(), type: 'email' });
-  if (error) throw new Error(error.message.includes('expired') ? 'That code expired. Send a new one.' : 'That code didn’t match. Check it and try again.');
+  // Supabase says "Token has expired or is invalid" for both, so say both, and point at the usual cause.
+  if (error) throw new Error('That code didn’t work. Use the code from the newest email (each new code cancels the last), or tap Send a new code.');
   return data.session;
 }
 export async function signOut() {

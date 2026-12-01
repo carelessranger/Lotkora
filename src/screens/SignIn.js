@@ -49,9 +49,10 @@ export default function SignIn() {
           </>
         ) : (
           <>
-            <Quiet>{`We emailed a 6-digit code to ${email.trim()}.`}</Quiet>
-            <Field label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" onSubmitEditing={verify} />
-            <Button label="Sign in" onPress={verify} disabled={code.length !== 6} busy={busy} />
+            <Quiet>{`We emailed a sign-in code to ${email.trim()}.`}</Quiet>
+            <Field label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" onSubmitEditing={verify} />
+            <Button label="Sign in" onPress={verify} disabled={code.length < 6} busy={busy} />
+            <Button label="Send a new code" kind="secondary" onPress={() => { setCode(''); send(); }} busy={busy} />
             <Button label="Use a different email" kind="secondary" onPress={() => { setSent(false); setCode(''); }} />
           </>
         )}
