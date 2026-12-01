@@ -1,6 +1,11 @@
 // The dealer app. Its own name, bundle id, scheme and Supabase project: nothing shared with Lintel.
 // Lotkora (lotkora.com). Brand: navy #111628, teal #2CC4B2 (shield logo, assets/).
+import { existsSync, readFileSync } from 'node:fs';
+
 const dev = process.env.APP_VARIANT === 'preview';
+// The Expo (EAS) project id, written once by scripts/beta.sh into eas-project.json.
+const easFile = new URL('./eas-project.json', import.meta.url);
+const easProjectId = existsSync(easFile) ? JSON.parse(readFileSync(easFile, 'utf8')).projectId : undefined;
 
 export default {
   name: dev ? 'Lotkora Dev' : 'Lotkora',
@@ -14,6 +19,7 @@ export default {
   ios: {
     bundleIdentifier: dev ? 'com.craftedchaoslabs.lotkora.dev' : 'com.craftedchaoslabs.lotkora',
     supportsTablet: true,
+    config: { usesNonExemptEncryption: false }, // standard HTTPS only: skips Apple's export-compliance question
     infoPlist: {
       NSCameraUsageDescription: 'Lotkora uses the camera to scan VINs and photograph damage on cars in recon.',
       NSPhotoLibraryUsageDescription: 'Lotkora attaches photos of a car’s damage to its record.',
@@ -23,5 +29,5 @@ export default {
   plugins: ['expo-router', 'expo-sqlite', ['expo-camera', { cameraPermission: 'Lotkora uses the camera to scan VINs and photograph damage.' }]],
   experiments: { typedRoutes: false },
   // The dealer app's own Supabase project (public URL; the anon key is public too and goes in .env or here).
-  extra: { appEnv: dev ? 'preview' : 'production', supabaseUrl: 'https://grocscaostvlzktfwpcy.supabase.co' },
+  extra: { appEnv: dev ? 'preview' : 'production', supabaseUrl: 'https://grocscaostvlzktfwpcy.supabase.co', ...(easProjectId ? { eas: { projectId: easProjectId } } : {}) },
 };

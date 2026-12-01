@@ -1,5 +1,6 @@
 // Reads and writes for the screens. Row-level security keeps each person to their own stores.
 import { checkVin } from '../domain/vin.js';
+import { costTable, estimateFrom } from '../domain/history.js';
 import { supabase } from './supabase.js';
 
 const must = ({ data, error }) => {
@@ -172,6 +173,23 @@ export async function importTickets(storeId, tickets) {
   }
   return importId;
 }
+// After past jobs come in: swap AI rough prices on the store's cars for the store's own typical cost where it has one.
+// → how many prices changed.
+export async function repriceFromHistory(storeId) {
+  const table = costTable(await storeTickets(storeId));
+  const cars = must(await supabase.from('cars').select('id').eq('store_id', storeId));
+  if (!cars.length) return 0;
+  const rough = must(await supabase.from('findings').select('id, damage_type, panel').in('car_id', cars.map((c) => c.id)).eq('cost_basis', 'ai'));
+  let changed = 0;
+  for (const f of rough) {
+    const est = estimateFrom(table, f.damage_type, f.panel);
+    if (!est) continue;
+    must(await supabase.from('findings').update({ est_cost: est.cost, cost_basis: 'history' }).eq('id', f.id));
+    changed += 1;
+  }
+  return changed;
+}
+
 export async function storeTickets(storeId) {
   return must(await supabase.from('past_tickets').select('panel, repair, cost, hours, ro_date').eq('store_id', storeId).limit(20000));
 }
