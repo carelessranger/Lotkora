@@ -26,7 +26,8 @@ export function damagePrompt(angle, car) {
   return [
     `You inspect used cars for a dealership's reconditioning team. This photo is the ${a?.label ?? angle} of a ${[car?.year, car?.make, car?.model].filter(Boolean).join(' ') || 'car'}.`,
     'List visible damage only: things a recon tech would fix before the car is sold. Do not guess about what you cannot see; reflections, dirt, water spots and shadows are not damage.',
-    `Answer with JSON only: {"findings":[{"panel":"<e.g. front bumper, driver front door, hood, windshield, driver front wheel>","type":"<one of ${DAMAGE_TYPES.join(', ')}>","severity":"<minor|moderate|major>","note":"<under 12 words>","confidence":<0 to 1>}]}. An empty list is a fine answer.`,
+    'For each one also give a rough repair cost in US dollars: what a dealership typically pays its own shop or a recon vendor (PDR, smart repair, wheel repair, body shop), not a retail insurance estimate.',
+    `Answer with JSON only: {"findings":[{"panel":"<e.g. front bumper, driver front door, hood, windshield, driver front wheel>","type":"<one of ${DAMAGE_TYPES.join(', ')}>","severity":"<minor|moderate|major>","note":"<under 12 words>","confidence":<0 to 1>,"cost":<whole dollars>}]}. An empty list is a fine answer.`,
   ].join('\n');
 }
 
@@ -51,12 +52,21 @@ export function parseFindings(reply) {
       severity: SEVERITY.includes(f?.severity) ? f.severity : 'minor',
       note: clean(f?.note, 120),
       confidence: Math.max(0, Math.min(1, Number(f?.confidence) || 0)),
+      aiCost: roughCost(f?.cost),
     }))
     .filter((f) => f.type && f.panel && f.confidence >= 0.5)
     .slice(0, 12);
 }
 
-// A finding → the row to save (still 'suggested'), with the store's own cost when its history has one.
+// The AI's rough price: a positive number up to $15,000, rounded to $5. Anything else → no price.
+export function roughCost(v) {
+  const n = Number(typeof v === 'string' ? v.replace(/[$,\s]/g, '') : v);
+  if (!Number.isFinite(n) || n <= 0 || n > 15000) return null;
+  return Math.max(5, Math.round(n / 5) * 5);
+}
+
+// A finding → the row to save (still 'suggested'). Price: the store's own past jobs when it has them (real numbers),
+// otherwise the AI's rough price (marked 'ai' so the report says it's a rough estimate).
 export function findingRow(f, { carId, photoId, estimate }) {
   const words = f.type.replace('_', ' ');
   return {
@@ -71,8 +81,8 @@ export function findingRow(f, { carId, photoId, estimate }) {
     status: 'suggested',
     source: 'ai',
     photo_id: photoId ?? null,
-    est_cost: estimate?.cost ?? null,
-    cost_basis: estimate ? 'history' : null,
+    est_cost: estimate?.cost ?? f.aiCost ?? null,
+    cost_basis: estimate ? 'history' : f.aiCost ? 'ai' : null,
   };
 }
 
@@ -83,8 +93,9 @@ export function damageReport(findings) {
   const waiting = live.filter((f) => f.status === 'suggested');
   const total = confirmed.reduce((s, f) => s + (Number(f.est_cost) || 0), 0);
   const unpriced = confirmed.filter((f) => !f.est_cost).length;
+  const rough = confirmed.filter((f) => f.cost_basis === 'ai' && f.est_cost).length;
   const stages = [...new Set(confirmed.map((f) => f.stage).filter(Boolean))];
   const byPanel = {};
   for (const f of confirmed) (byPanel[f.panel || 'other'] ??= []).push(f);
-  return { confirmed, waiting, total: Math.round(total), unpriced, stages, byPanel };
+  return { confirmed, waiting, total: Math.round(total), unpriced, rough, stages, byPanel };
 }

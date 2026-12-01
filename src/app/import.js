@@ -4,7 +4,7 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Stack, useFocusEffect } from 'expo-router';
-import { importTickets, storeTickets } from '../data/api';
+import { importTickets, repriceFromHistory, storeTickets } from '../data/api';
 import { useSession } from '../data/session';
 import { dollars } from '../domain/features';
 import { costTable, guessColumns, parseCsv, readTickets } from '../domain/history';
@@ -68,7 +68,8 @@ export default function Import() {
     setError(null);
     try {
       await importTickets(store.id, preview.tickets);
-      setNote(`Imported ${preview.tickets.length} repair lines${preview.skipped ? ` (${preview.skipped} skipped: no cost or no description)` : ''}.`);
+      const repriced = await repriceFromHistory(store.id).catch(() => 0);
+      setNote(`Imported ${preview.tickets.length} repair lines${preview.skipped ? ` (${preview.skipped} skipped: no cost or no description)` : ''}.${repriced ? ` ${repriced} AI rough ${repriced === 1 ? 'price' : 'prices'} on your cars now use your real numbers.` : ''}`);
       setFile(null);
       setCols(null);
       loadTable();

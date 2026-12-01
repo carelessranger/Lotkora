@@ -10,7 +10,7 @@ test('the walkaround is ten shots, outside then in', () => {
 test('only well-formed, confident findings are kept', () => {
   const reply = 'Here you go: {"findings":[{"panel":"Driver Front Door","type":"dent","severity":"moderate","note":"Fist-size dent below handle","confidence":0.86},{"panel":"hood","type":"dent","severity":"minor","note":"maybe","confidence":0.3},{"panel":"roof","type":"aliens","confidence":0.9}]}';
   const f = parseFindings(reply);
-  assert.deepEqual(f, [{ panel: 'driver front door', type: 'dent', severity: 'moderate', note: 'Fist-size dent below handle', confidence: 0.86 }]);
+  assert.deepEqual(f, [{ panel: 'driver front door', type: 'dent', severity: 'moderate', note: 'Fist-size dent below handle', confidence: 0.86, aiCost: null }]);
   assert.deepEqual(parseFindings('not json'), []);
 });
 
@@ -38,4 +38,34 @@ test('the report counts only what a person confirmed', () => {
   assert.equal(r.waiting.length, 1);
   assert.deepEqual(r.stages, ['body']);
   assert.equal(r.byPanel.hood.length, 2);
+});
+
+test('AI rough price: used only when the store has no history for it, and marked as AI', () => {
+  const [f] = parseFindings({ findings: [{ panel: 'driver front door', type: 'dent', severity: 'moderate', confidence: 0.8, cost: '$347' }] });
+  assert.equal(f.aiCost, 345);
+  const rough = findingRow(f, { carId: 'c1' });
+  assert.equal(rough.est_cost, 345);
+  assert.equal(rough.cost_basis, 'ai');
+  const real = findingRow(f, { carId: 'c1', estimate: { cost: 280 } });
+  assert.equal(real.est_cost, 280);
+  assert.equal(real.cost_basis, 'history');
+});
+
+test('roughCost rejects nonsense', async () => {
+  const { roughCost } = await import('../src/domain/damage.js');
+  assert.equal(roughCost(-5), null);
+  assert.equal(roughCost('call for price'), null);
+  assert.equal(roughCost(99999), null);
+  assert.equal(roughCost(2), 5);
+  assert.equal(roughCost('1,250'), 1250);
+});
+
+test('report counts AI-priced items and the prompt asks for a dealer cost', () => {
+  const r = damageReport([
+    { kind: 'damage', panel: 'hood', status: 'confirmed', est_cost: 400, cost_basis: 'ai' },
+    { kind: 'damage', panel: 'roof', status: 'confirmed', est_cost: 300, cost_basis: 'history' },
+  ]);
+  assert.equal(r.rough, 1);
+  assert.equal(r.total, 700);
+  assert.match(damagePrompt('front', {}), /"cost"/);
 });

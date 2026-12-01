@@ -40,7 +40,7 @@ export default function Report() {
     for (const [panel, list] of Object.entries(r.byPanel)) {
       for (const f of list) lines.push(`• ${panel}: ${f.label}${f.est_cost ? ` (${dollars(f.est_cost)})` : ''}`);
     }
-    lines.push('', `Estimated total: ${dollars(r.total)}${r.unpriced ? ` + ${r.unpriced} not priced` : ''}`);
+    lines.push('', `Estimated total: ${dollars(r.total)}${r.unpriced ? ` + ${r.unpriced} not priced` : ''}${r.rough ? ' (includes AI rough estimates)' : ''}`);
     Share.share({ message: lines.join('\n') });
   };
 
@@ -58,7 +58,7 @@ export default function Report() {
             <View key={f.id} style={styles.item}>
               {img(f) ? <Image source={{ uri: img(f) }} style={styles.photo} /> : null}
               <Text style={styles.line}>{`${f.panel}: ${f.label}`}</Text>
-              <Quiet>{`${f.severity ?? 'minor'}${f.confidence ? ` · ${Math.round(f.confidence * 100)}% sure` : ''}${f.est_cost ? ` · about ${dollars(f.est_cost)} (your past jobs)` : ''}`}</Quiet>
+              <Quiet>{`${f.severity ?? 'minor'}${f.confidence ? ` · ${Math.round(f.confidence * 100)}% sure` : ''}${f.est_cost ? ` · about ${dollars(f.est_cost)} (${basisWord(f)})` : ''}`}</Quiet>
               <View style={styles.row}>
                 <Pressable onPress={() => setFinding(f.id, 'confirmed').then(load)} style={[styles.pill, styles.yes]} accessibilityRole="button"><Text style={styles.yesText}>Confirm</Text></Pressable>
                 <Pressable onPress={() => setFinding(f.id, 'dismissed').then(load)} style={styles.pill} accessibilityRole="button"><Text style={styles.pillText}>Dismiss</Text></Pressable>
@@ -70,6 +70,7 @@ export default function Report() {
 
       <Card>
         <H>{`Confirmed damage · ${dollars(r.total)}`}</H>
+        {r.rough ? <Quiet>{`${r.rough} ${r.rough === 1 ? 'price is an AI rough estimate' : 'prices are AI rough estimates'}. Type the real cost to replace one; import past jobs to price from your store’s own numbers.`}</Quiet> : null}
         {r.unpriced ? <Quiet>{`${r.unpriced} not priced yet: type a cost below.`}</Quiet> : null}
         {!r.confirmed.length ? <Quiet>Nothing confirmed yet.</Quiet> : null}
         {Object.entries(r.byPanel).map(([panel, list]) => (
@@ -82,7 +83,7 @@ export default function Report() {
                 <View style={styles.row}>
                   <TextInput defaultValue={f.est_cost ? String(f.est_cost) : ''} placeholder="Cost $" keyboardType="decimal-pad" style={styles.cost}
                     onEndEditing={(e) => setFindingCost(f.id, e.nativeEvent.text.replace(/[^0-9.]/g, '')).then(load)} />
-                  <Quiet>{f.cost_basis === 'history' ? 'from your past jobs' : f.est_cost ? 'entered' : ''}</Quiet>
+                  <Quiet>{f.est_cost ? basisWord(f) : ''}</Quiet>
                 </View>
               </View>
             ))}
@@ -96,6 +97,9 @@ export default function Report() {
     </ScrollView>
   );
 }
+
+// Where a price came from, in plain words.
+const basisWord = (f) => (f.cost_basis === 'history' ? 'your past jobs' : f.cost_basis === 'ai' ? 'AI rough estimate' : 'entered');
 
 const styles = StyleSheet.create({
   body: { padding: S.lg, gap: S.md, paddingBottom: 48 },
