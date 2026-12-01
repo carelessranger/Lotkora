@@ -45,6 +45,8 @@ Deno.serve(async (req) => {
       const { error } = await asUser.from('findings').insert(rows);
       if (error) throw new Error(error.message);
     },
+    featuresOnFile: async (id: string) =>
+      ((await asUser.from('findings').select('damage_type').eq('car_id', id).eq('kind', 'missing_feature').eq('source', 'ai')).data ?? []).map((f: { damage_type: string }) => f.damage_type),
     markScanned: async (ids: string[]) => {
       await asUser.from('car_photos').update({ scanned_at: new Date().toISOString() }).in('id', ids);
     },

@@ -26,7 +26,7 @@ function deps(overrides = {}) {
 test('new photos are scanned once; damage is saved as a suggestion priced from past jobs', async () => {
   const d = deps();
   const r = await damageScan('c1', d);
-  assert.deepEqual(r, { status: 200, scanned: 2, found: 1, left: 0 });
+  assert.deepEqual(r, { status: 200, scanned: 2, found: 1, features: 0, left: 0 });
   assert.deepEqual(d.marked, ['p1', 'p3']);
   assert.equal(d.saved[0].status, 'suggested');
   assert.equal(d.saved[0].est_cost, 420);

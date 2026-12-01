@@ -1,3 +1,5 @@
+import { featurePromptLines } from './photoFeatures.js';
+
 // The damage walkaround: the photos to take, what the AI is allowed to say back, and the report. Pure.
 // The AI only suggests: every finding starts as 'suggested' and counts once a person confirms it.
 
@@ -27,11 +29,23 @@ export function damagePrompt(angle, car) {
     `You inspect used cars for a dealership's reconditioning team. This photo is the ${a?.label ?? angle} of a ${[car?.year, car?.make, car?.model].filter(Boolean).join(' ') || 'car'}.`,
     'List visible damage only: things a recon tech would fix before the car is sold. Do not guess about what you cannot see; reflections, dirt, water spots and shadows are not damage.',
     'For each one also give a rough repair cost in US dollars: what a dealership typically pays its own shop or a recon vendor (PDR, smart repair, wheel repair, body shop), not a retail insurance estimate.',
-    `Answer with JSON only: {"findings":[{"panel":"<e.g. front bumper, driver front door, hood, windshield, driver front wheel>","type":"<one of ${DAMAGE_TYPES.join(', ')}>","severity":"<minor|moderate|major>","note":"<under 12 words>","confidence":<0 to 1>,"cost":<whole dollars>}]}. An empty list is a fine answer.`,
+    ...featurePromptLines(),
+    `Answer with JSON only: {"findings":[{"panel":"<e.g. front bumper, driver front door, hood, windshield, driver front wheel>","type":"<one of ${DAMAGE_TYPES.join(', ')}>","severity":"<minor|moderate|major>","note":"<under 12 words>","confidence":<0 to 1>,"cost":<whole dollars>}],"features":["<key>"]}. Empty lists are fine answers.`,
   ].join('\n');
 }
 
 const clean = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// The model's reply (text with JSON in it) → the JSON, or null.
+export function replyJson(reply) {
+  if (typeof reply !== 'string') return reply ?? null;
+  const m = reply.match(/\{[\s\S]*\}/);
+  try {
+    return m ? JSON.parse(m[0]) : null;
+  } catch {
+    return null;
+  }
+}
 
 // The model's reply → findings we accept: known type, a panel, a confidence of 0.5 or more (lower is noise), at most 12.
 export function parseFindings(reply) {

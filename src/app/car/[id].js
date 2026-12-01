@@ -6,6 +6,7 @@ import { carName } from '../../domain/dashboard';
 import { addFinding, carDetail, keptBuild, moveCar, openCars, saveListing, setFinding } from '../../data/api';
 import { age } from '../../domain/board';
 import { dollars, missedFeatures } from '../../domain/features';
+import { photoFeatureCheck } from '../../domain/photoFeatures';
 import { DEFAULT_STAGES, remaining, suggestNext, timing } from '../../domain/stages';
 import { C, S, TOUCH } from '../../ui/theme';
 
@@ -48,6 +49,9 @@ export default function Car() {
   const left = remaining(car.needs, events).filter((k) => k !== t.stage);
   const next = suggestNext(left.length ? left : ['photos'], queues);
   const check = build?.options?.length ? missedFeatures(build, listing) : null;
+  const seen = findings.filter((f) => f.kind === 'missing_feature' && f.source === 'ai');
+  const seenCheck = photoFeatureCheck(findings, listing);
+  const damage = findings.filter((f) => f.kind !== 'missing_feature');
 
   const move = (to) =>
     Alert.alert(`Move to ${label(to)}?`, null, [
@@ -108,29 +112,44 @@ export default function Car() {
 
       <View style={styles.card}>
         <Text style={styles.h}>Missed features</Text>
-        {!build?.options?.length ? (
-          <Text style={styles.quiet}>Factory options aren’t on file for this VIN yet: look it up again from Add a car.</Text>
-        ) : (
-          <>
-            <Text style={styles.quiet}>Paste the listing or the window sticker lines; anything the car has that they leave out shows here.</Text>
-            <TextInput value={listing} onChangeText={setListing} onEndEditing={() => saveListing(car.id, listing)} multiline style={[styles.input, { minHeight: 96 }]} placeholder="Listing text" />
-            {check.missing.length ? (
-              <>
-                <Text style={styles.missTotal}>{`${check.missing.length} left out, worth ${dollars(check.missingMsrp)} new`}</Text>
-                {check.missing.map((o) => (
-                  <Text key={`${o.code}-${o.name}`} style={styles.line}>{`• ${o.name}${o.msrp ? ` (${dollars(o.msrp)})` : ''}`}</Text>
-                ))}
-              </>
-            ) : (
-              <Text style={styles.allGood}>{`All ${check.total} factory options are in the listing.`}</Text>
-            )}
-          </>
-        )}
+        <Text style={styles.quiet}>
+          {check
+            ? 'Paste the listing or the window sticker lines; anything the car has that they leave out shows here.'
+            : 'No factory options on file for this VIN, so this uses what the AI spots in the walkaround photos. Paste the listing to check it.'}
+        </Text>
+        <TextInput value={listing} onChangeText={setListing} onEndEditing={() => saveListing(car.id, listing)} multiline style={[styles.input, { minHeight: 96 }]} placeholder="Listing text" />
+        {check ? (
+          check.missing.length ? (
+            <>
+              <Text style={styles.missTotal}>{`${check.missing.length} factory ${check.missing.length === 1 ? 'option' : 'options'} left out, worth ${dollars(check.missingMsrp)} new`}</Text>
+              {check.missing.map((o) => (
+                <Text key={`${o.code}-${o.name}`} style={styles.line}>{`• ${o.name}${o.msrp ? ` (${dollars(o.msrp)})` : ''}`}</Text>
+              ))}
+            </>
+          ) : (
+            <Text style={styles.allGood}>{`All ${check.total} factory options are in the listing.`}</Text>
+          )
+        ) : null}
+
+        <Text style={[styles.h, { marginTop: 8 }]}>Seen in photos</Text>
+        {!seen.length ? <Text style={styles.quiet}>Nothing yet. Take the walkaround photos (inside and dash too) and the AI lists the features it can see.</Text> : null}
+        {seen.filter((f) => f.status !== 'dismissed').map((f) => (
+          <View key={f.id} style={styles.finding}>
+            <Text style={styles.line}>{`${f.label}${f.status === 'confirmed' ? (seenCheck.missing.includes(f.label) ? '  · not in the listing' : '  · in the listing') : ''}`}</Text>
+            {f.status === 'suggested' ? (
+              <View style={styles.row}>
+                <Pressable onPress={() => setFinding(f.id, 'confirmed').then(load)} style={styles.small}><Text style={styles.smallText}>It has it</Text></Pressable>
+                <Pressable onPress={() => setFinding(f.id, 'dismissed').then(load)} style={styles.small}><Text style={styles.smallText}>No</Text></Pressable>
+              </View>
+            ) : null}
+          </View>
+        ))}
+        {seenCheck.missing.length ? <Text style={styles.missTotal}>{`${seenCheck.missing.length} confirmed ${seenCheck.missing.length === 1 ? 'feature is' : 'features are'} missing from the listing`}</Text> : null}
       </View>
 
       <View style={styles.card}>
         <Text style={styles.h}>Damage and findings</Text>
-        {findings.map((f) => (
+        {damage.map((f) => (
           <View key={f.id} style={styles.finding}>
             <Text style={styles.line}>{`${f.panel ? `${f.panel}: ` : ''}${f.label}${f.est_cost ? ` · ${dollars(f.est_cost)}` : ''}`}</Text>
             <Text style={styles.quiet}>{f.status === 'suggested' ? 'Suggested by AI: confirm or dismiss' : f.status}</Text>

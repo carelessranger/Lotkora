@@ -33,6 +33,7 @@ export default function Report() {
   if (!data) return null;
   const { car, findings } = data;
   const r = damageReport(findings);
+  const spotted = findings.filter((f) => f.kind === 'missing_feature' && f.source === 'ai' && f.status === 'suggested');
   const name = carName(car);
   const img = (f) => (f.photo_id && urls[photoPath[f.photo_id]] ? urls[photoPath[f.photo_id]] : null);
 
@@ -92,6 +93,14 @@ export default function Report() {
         ))}
         {r.stages.length ? <Quiet>{`Needs: ${r.stages.join(', ')}`}</Quiet> : null}
       </Card>
+
+      {spotted.length ? (
+        <Card>
+          <H>{`AI also spotted ${spotted.length} ${spotted.length === 1 ? 'feature' : 'features'}`}</H>
+          <Quiet>{spotted.map((f) => f.label).join(' · ')}</Quiet>
+          <Button label="Check them against the listing" kind="secondary" onPress={() => router.push(`/car/${id}`)} />
+        </Card>
+      ) : null}
 
       <Button label="Share the report" kind="secondary" onPress={share} disabled={!r.confirmed.length} />
       <Button label="Take more photos" kind="secondary" onPress={() => router.push(`/walkaround/${id}`)} />
