@@ -3,22 +3,23 @@
 Get used cars to the front line faster and stop leaving money on the table: one intake scan checks both sides of a
 car's value (missed factory features and missed damage), and a shared board moves every car through recon.
 
-## What's in the beta foundation
+## What's in the beta
+- **Sign-in and stores** (`src/screens`, `src/app/team.js`): email code sign-in, create the group and first store, invite people by email (they join when they sign in), store goal days.
 - **Recon board** (`src/app/index.js`): a column per stage, days in stage and in recon, late cars flagged, the backed-up stage named.
+- **Scanner** (`src/app/scan.js`): VIN barcodes (door jamb, windshield), Lotkora car tags and stock stickers; opens the car or starts intake.
 - **Add a car** (`src/app/intake.js`): VIN check digit, factory build lookup, the stages it needs.
-- **Car page** (`src/app/car/[id].js`): suggested next stage when one is backed up, missed-features check against the listing, damage findings (AI suggestions need a person's confirm).
-- **vin-build function** (`supabase/functions/vin-build`): MarketCheck NeoVIN build data (options + MSRP), NHTSA free decode as fallback, each VIN bought once.
-- **Database** (`supabase/migrations`): groups → stores → people; cars, stage history, findings; row-level security per store.
+- **Car page** (`src/app/car/[id].js`): window sticker (base price, options with prices, total MSRP), missed-features check, suggested next stage, printable car tag.
+- **Damage walkaround and report** (`src/app/walkaround`, `src/app/report`): ten guided photos, AI-suggested damage by panel, a person confirms each, priced from the store's past jobs, shareable report.
+- **Past repair orders** (`src/app/import.js`): CSV import with column matching; what the store really pays per repair, used for estimates.
+- **Server**: `vin-build` (MarketCheck build data, NHTSA fallback, each VIN bought once), `damage-scan` (Claude vision on new photos).
+- **Website** (`site/`): lotkora.com landing, privacy, support, printable car tags.
+
+## Scripts (run on the Mac)
+- `scripts/setup-supabase.sh`: tables, security rules and server functions (safe to rerun after updates).
+- `scripts/set-secret.sh NAME`: save a server key (ANTHROPIC_API_KEY, MARKETCHECK_API_KEY), pasted hidden.
+- `scripts/deploy-site.sh`: put lotkora.com live on Cloudflare.
 
 ## Run the tests
 ```
 npm test
 ```
-
-## Set up (owner)
-1. Create a new Supabase project for this app (not Lintel's). Put its URL and anon key in `.env` (see `.env.example`).
-2. Apply `supabase/migrations` and deploy `supabase/functions/vin-build`.
-3. Add the MarketCheck key as a function secret: `MARKETCHECK_API_KEY`.
-4. Create the Expo project and the first development build.
-
-See docs/DATA_PROVIDERS.md for VIN data options and prices, and docs/ROADMAP.md for what comes next.

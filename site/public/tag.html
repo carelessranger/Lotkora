@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car tag · Lotkora</title>
+<style>
+  body { font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f6f7f9; color: #12161d; }
+  .bar { padding: 16px 24px; display: flex; gap: 12px; align-items: center; }
+  button { font: inherit; font-weight: 800; background: #1f4fd8; color: #fff; border: 0; border-radius: 10px; padding: 12px 20px; }
+  .tag { width: 4in; height: 3in; margin: 0 auto; background: #fff; border: 1px dashed #b8c0cc; display: flex; align-items: center; gap: 0.18in; padding: 0.2in; }
+  .qr svg, .qr img { width: 1.9in; height: 1.9in; }
+  .stock { font-size: 34px; font-weight: 900; letter-spacing: -0.5px; line-height: 1; }
+  .name { font-size: 15px; margin-top: 6px; }
+  .brand { font-size: 11px; color: #586273; margin-top: 10px; }
+  @media print { .bar { display: none; } body { background: #fff; } .tag { border: 0; margin: 0; } @page { size: 4in 3in; margin: 0; } }
+</style></head>
+<body>
+<div class="bar"><button onclick="window.print()">Print tag</button><span id="hint">Prints a 4 × 3 inch label. Hang it on the mirror or the key.</span></div>
+<div class="tag"><div class="qr" id="qr"></div><div><div class="stock" id="stock"></div><div class="name" id="name"></div><div class="brand">Scan with Lotkora</div></div></div>
+<script src="/js/qrcode.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  const id = (q.get('car') || '').toLowerCase();
+  if (!/^[0-9a-f-]{36}$/.test(id)) {
+    document.getElementById('hint').textContent = 'Open this from a car in the Lotkora app.';
+  } else {
+    const qr = qrcode(0, 'M');
+    qr.addData('https://lotkora.com/c/' + id);
+    qr.make();
+    document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    document.getElementById('stock').textContent = q.get('stock') ? 'Stock ' + q.get('stock') : '';
+    document.getElementById('name').textContent = q.get('name') || '';
+  }
+</script>
+</body></html>
