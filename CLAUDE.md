@@ -9,7 +9,7 @@ board, smart routing. Owner: Elijah Burr (Crafted Chaos Labs). He is not a progr
 - This app has its own Supabase project, Expo project, bundle id (com.craftedchaoslabs.lotkora) and App Store listing.
 
 ## How to build
-- Expo / React Native (Expo 57, expo-router), Supabase (Postgres + Edge Functions). JavaScript; logic pure and tested.
+- Expo / React Native (Expo 58, expo-router), Supabase (Postgres + Edge Functions). JavaScript; logic pure and tested.
 - Pure logic lives in src/domain (no React Native) with Node tests in test/ (`npm test`). Screens in src/app.
 - Paid data (VIN build data) is only called from Supabase functions, with the key as a function secret; results are
   kept in vin_builds so a VIN is never bought twice.

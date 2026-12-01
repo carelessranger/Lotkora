@@ -29,5 +29,4 @@ npx -y supabase@3.4.0 db push --remote
 echo "▶ 3/3 Deploying the VIN lookup and the damage scan"
 npx -y supabase@3.4.0 functions deploy vin-build damage-scan --project-ref "$REF"
 
-echo "✔ Done. Add the MarketCheck key when you have it:"
-echo "   npx -y supabase@3.4.0 secrets set MARKETCHECK_API_KEY=your_key --project-ref $REF"
+echo "✔ Done."
