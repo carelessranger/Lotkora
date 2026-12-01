@@ -1,6 +1,7 @@
 // The home dashboard: turns the recon board into what a manager glances at first — how close the store is to its
 // goal, one tile per stage (how many cars, the oldest, how many late), and the cars that need attention now. Pure.
 import { age } from './board.js';
+import { title } from '../providers/buildData.js';
 
 // board: buildBoard() result. frontlineWeek: cars that reached the front line in the last 7 days.
 export function dashboard(board, { goalDays = 3, frontlineWeek = 0 } = {}) {
@@ -47,4 +48,4 @@ function headline(stats, pace, goalDays) {
   return `Averaging ${stats.avgDays} days against a ${goalDays}-day goal.`;
 }
 
-export const carName = (car) => [car.year, car.make, car.model].filter(Boolean).join(' ') || car.vin || 'Car';
+export const carName = (car) => title(car) || car.vin || 'Car';

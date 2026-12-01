@@ -15,11 +15,15 @@ export async function vinBuild(rawVin, deps) {
   const hit = await deps.cached(vin);
   if (hit) return { status: 200, build: hit.build, cached: true };
   let build = null;
+  let optionsWhy = deps.marketcheckKey ? null : 'no_key';
   if (deps.marketcheckKey) {
     try {
       build = fromMarketCheck(await deps.fetchJson(MARKETCHECK_URL(vin, deps.marketcheckKey)));
-    } catch {
+      if (!build?.make) optionsWhy = 'no_data';
+      else if (!build.options.length) optionsWhy = 'no_options';
+    } catch (e) {
       build = null; // fall back to the free decode below
+      optionsWhy = optionsReason(e);
     }
   }
   if (!build?.make) {
@@ -33,5 +37,14 @@ export async function vinBuild(rawVin, deps) {
   if (!build?.make) return { status: 502, why: 'Couldn’t decode that VIN right now. Try again, or enter it by hand.' };
   // Only paid, option-level answers are kept for good; the free decode is cheap to ask again.
   if (build.source !== 'nhtsa') await deps.save(vin, build.source, build);
-  return { status: 200, build, cached: false, warning: check.warning ? check.why : null };
+  return { status: 200, build, cached: false, warning: check.warning ? check.why : null, optionsWhy: build.options?.length ? null : optionsWhy };
+}
+
+// Why the paid lookup gave no options, from its error ("HTTP 404" etc.) -> a short code the app turns into words.
+export function optionsReason(e) {
+  const code = Number(String(e?.message ?? '').match(/HTTP (\d{3})/)?.[1]);
+  if (code === 401 || code === 403) return 'bad_key';
+  if (code === 429 || code === 402) return 'limit';
+  if (code === 404 || code === 422 || code === 400) return 'no_data';
+  return 'error';
 }

@@ -2,6 +2,7 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { carName } from '../../domain/dashboard';
 import { addFinding, carDetail, keptBuild, moveCar, openCars, saveListing, setFinding } from '../../data/api';
 import { age } from '../../domain/board';
 import { dollars, missedFeatures } from '../../domain/features';
@@ -65,13 +66,13 @@ export default function Car() {
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: car.stock ? `Stock ${car.stock}` : 'Car' }} />
-      <Text style={styles.carName}>{[car.year, car.make, car.model, car.trim].filter(Boolean).join(' ')}</Text>
+      <Text style={styles.carName}>{carName(car)}</Text>
       <Text style={styles.quiet}>{`VIN ${car.vin}${car.mileage ? ` · ${car.mileage.toLocaleString('en-US')} mi` : ''}`}</Text>
 
       <View style={styles.row}>
         <Pressable onPress={() => router.push(`/walkaround/${car.id}`)} style={[styles.small, styles.big]} accessibilityRole="button"><Text style={styles.bigText}>Walkaround photos</Text></Pressable>
         <Pressable onPress={() => router.push(`/report/${car.id}`)} style={[styles.small, styles.big]} accessibilityRole="button"><Text style={styles.bigText}>Damage report</Text></Pressable>
-        <Pressable onPress={() => Linking.openURL(`https://lotkora.com/tag?car=${car.id}&stock=${encodeURIComponent(car.stock ?? '')}&name=${encodeURIComponent([car.year, car.make, car.model].filter(Boolean).join(' '))}`)} style={[styles.small, styles.big]} accessibilityRole="button"><Text style={styles.bigText}>Print car tag</Text></Pressable>
+        <Pressable onPress={() => Linking.openURL(`https://lotkora.com/tag?car=${car.id}&stock=${encodeURIComponent(car.stock ?? '')}&name=${encodeURIComponent(carName(car))}`)} style={[styles.small, styles.big]} accessibilityRole="button"><Text style={styles.bigText}>Print car tag</Text></Pressable>
       </View>
 
       <View style={styles.card}>
