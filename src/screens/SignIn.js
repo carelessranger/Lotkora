@@ -1,6 +1,6 @@
 // Email sign-in with a 6-digit code: no passwords to forget on the lot.
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import { sendCode, verifyCode } from '../data/api';
 import { Button, Err, Field, Quiet } from '../ui/kit';
 import { C, S } from '../ui/theme';
@@ -39,8 +39,9 @@ export default function SignIn() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text style={styles.brand}>Lotkora</Text>
-        <Quiet>Every car, every stage, every dollar.</Quiet>
+        <Image source={require('../../assets/splash.png')} style={styles.mark} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Text style={styles.brand}>LOTKORA</Text>
+        <Text style={styles.tag}>DAMAGE · VIN · VALUE</Text>
         {!sent ? (
           <>
             <Field label="Work email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" onSubmitEditing={send} />
@@ -62,5 +63,7 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   body: { padding: S.xl, paddingTop: 96, gap: S.md },
-  brand: { fontSize: 40, fontWeight: '900', color: C.ink, letterSpacing: -1 },
+  mark: { width: 96, height: 96, alignSelf: 'flex-start' },
+  brand: { fontSize: 36, fontWeight: '900', color: C.ink, letterSpacing: 0.5 },
+  tag: { fontSize: 14, fontWeight: '800', color: C.tealInk, letterSpacing: 1.5, marginTop: -8 },
 });
