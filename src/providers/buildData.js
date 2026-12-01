@@ -37,6 +37,9 @@ export function fromMarketCheck(d) {
   };
 }
 
+// Factory model codes like "ZVW41L" mean nothing to a person: no spaces, letters and digits mixed.
+export const looksLikeCode = (v) => /^(?=.*\d)(?=.*[A-Z])[A-Z0-9-]{4,10}$/.test(String(v ?? '').trim());
+
 // NHTSA vPIC DecodeVinValuesExtended (Results[0]) → our shape, with no options.
 export function fromNhtsa(r) {
   if (!r || typeof r !== 'object') return null;
@@ -45,7 +48,7 @@ export function fromNhtsa(r) {
     year: num(r.ModelYear),
     make: str(r.Make),
     model: str(r.Model),
-    trim: str(r.Trim) ?? str(r.Series),
+    trim: str(r.Trim) ?? (looksLikeCode(r.Series) ? null : str(r.Series)),
     exteriorColor: null,
     interiorColor: null,
     baseMsrp: num(r.BasePrice),
@@ -55,4 +58,16 @@ export function fromNhtsa(r) {
 }
 
 // One line for the card: "2021 Honda CR-V EX-L".
-export const title = (b) => [b?.year, b?.make, b?.model, b?.trim].filter(Boolean).join(' ');
+export const title = (b) => [b?.year, nice(b?.make), b?.model, looksLikeCode(b?.trim) ? null : b?.trim].filter(Boolean).join(' ');
+// "TOYOTA" -> "Toyota" (the free decode shouts); short brands like BMW or GMC stay as they are.
+export const nice = (m) => (m && m.length > 3 && m === m.toUpperCase() ? m[0] + m.slice(1).toLowerCase() : m);
+
+// The lookup's reason for no options -> one plain sentence for the person adding the car.
+export function optionsNote(why, year) {
+  if (why === 'bad_key') return 'The factory-options lookup isn’t set up right (its key was refused). Year, make and model still came through.';
+  if (why === 'limit') return 'This month’s factory-option lookups are used up. Year, make and model still came through.';
+  if (why === 'no_key') return 'The factory-options lookup isn’t turned on yet. Year, make and model came from the free decode.';
+  if (why === 'error') return 'The factory-options lookup didn’t answer. Tap Look up the VIN again in a minute.';
+  const old = Number(year) && Number(year) < 2015;
+  return old ? 'No factory options on file for this VIN. The options data mostly covers 2015 and newer.' : 'No factory options on file for this VIN yet.';
+}

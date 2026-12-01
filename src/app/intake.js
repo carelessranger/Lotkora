@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { addCar, vinBuild } from '../data/api';
 import { useSession } from '../data/session';
-import { title } from '../providers/buildData';
+import { optionsNote, title } from '../providers/buildData';
 import { DEFAULT_STAGES } from '../domain/stages';
 import { checkVin } from '../domain/vin';
 import { C, S, TOUCH } from '../ui/theme';
@@ -31,7 +31,7 @@ export default function Intake() {
     try {
       const r = await vinBuild(check.vin);
       setBuild(r.build);
-      if (!r.build.options?.length) setNote('Basic decode only: no factory options for this VIN yet.');
+      if (!r.build.options?.length) setNote(optionsNote(r.optionsWhy, r.build.year));
     } catch (e) {
       setNote(e.message);
     } finally {

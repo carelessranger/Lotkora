@@ -19,7 +19,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Stack.Screen options={{ headerShown: false }} />
+      <Stack.Screen options={{ headerShown: false, title: 'Dashboard' }} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + S.xl }}
         refreshControl={<RefreshControl refreshing={busy && !!board} onRefresh={load} tintColor={C.teal} />}

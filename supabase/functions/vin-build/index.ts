@@ -30,5 +30,5 @@ Deno.serve(async (req) => {
       return r.json();
     },
   });
-  return out.status === 200 ? json(200, { build: out.build, cached: out.cached, warning: out.warning ?? null }) : json(out.status, { error: out.why });
+  return out.status === 200 ? json(200, { build: out.build, cached: out.cached, warning: out.warning ?? null, optionsWhy: out.optionsWhy ?? null }) : json(out.status, { error: out.why });
 });

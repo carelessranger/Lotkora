@@ -3,6 +3,7 @@
 import React, { useCallback, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { carName } from '../../domain/dashboard';
 import { carDetail, carPhotos, photoUrls, setFinding, setFindingCost } from '../../data/api';
 import { damageReport } from '../../domain/damage';
 import { dollars } from '../../domain/features';
@@ -32,7 +33,7 @@ export default function Report() {
   if (!data) return null;
   const { car, findings } = data;
   const r = damageReport(findings);
-  const name = [car.year, car.make, car.model, car.trim].filter(Boolean).join(' ');
+  const name = carName(car);
   const img = (f) => (f.photo_id && urls[photoPath[f.photo_id]] ? urls[photoPath[f.photo_id]] : null);
 
   const share = () => {
