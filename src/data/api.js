@@ -21,6 +21,13 @@ export async function openCars(storeId) {
   return { cars, eventsByCar };
 }
 
+// How many cars reached the front line since a date (the dashboard's "this week").
+export async function frontlineSince(storeId, since) {
+  const { count, error } = await supabase.from('cars').select('id', { count: 'exact', head: true }).eq('store_id', storeId).gte('frontline_at', since);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
 export async function carDetail(id) {
   const car = must(await supabase.from('cars').select('*').eq('id', id).single());
   const events = must(await supabase.from('stage_events').select('*').eq('car_id', id).order('at'));
